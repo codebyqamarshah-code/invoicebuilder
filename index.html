@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Free Invoice Builder</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        .dashboard-primary {
+            background-color: #384259;
+        }
+
+        .dashboard-primary-dark {
+            border-color: #2a3345;
+        }
+
+        .modal-animation {
+            animation: modalFadeIn 0.3s ease-out;
+        }
+
+        .form-animation {
+            animation: formSlideIn 0.3s ease-out;
+        }
+
+        .logo-preview {
+            max-height: 60px;
+            max-width: 150px;
+        }
+
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        .custom-field {
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            padding: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .custom-field-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .custom-field-label {
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .delete-custom-field {
+            color: #ef4444;
+            cursor: pointer;
+            font-size: 1.25rem;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes formSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .active {
+            background-color: #3b82f6;
+            color: white;
+        }
+        
+        /* New styles for the modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #111827;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6b7280;
+        }
+        
+        .modal-close:hover {
+            color: #374151;
+        }
+        
+        .modal-body {
+            margin-bottom: 20px;
+        }
+        
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-cancel {
+            background-color: #f9fafb;
+            border: 1px solid #d1d5db;
+            color: #374151;
+        }
+        
+        .btn-cancel:hover {
+            background-color: #f3f4f6;
+        }
+        
+        .btn-primary {
+            background-color: #3b82f6;
+            border: 1px solid #3b82f6;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2563eb;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+    <!-- Login/Signup Container -->
+    <div id="authContainer" class="min-h-screen flex items-center justify-center p-5">
+        <div class="w-full max-w-md">
+            <!-- Login Page -->
+            <div id="loginPage" class="bg-white shadow-xl overflow-hidden w-full mx-auto rounded-xl">
+                <div class="p-6">
+                    <div class="logo-container flex justify-center mb-6">
+                        <!-- Logo for Free Invoice Builder -->
+                        <div class="logo text-white font-bold text-2xl flex items-center justify-center rounded-lg w-32 h-16">
+                            <img src=".//image/InvoiceBuilder_CW.Invoice.png" alt="Invoice Builder Logo">
+                        </div>
+                    </div>
+
+                    <h1 class="text-center font-semibold text-2xl text-gray-800 mb-6">Free Invoice Builder Login</h1>
+
+                    <div class="mb-5">
+                        <label class="block text-gray-700 mb-2">Email address <span class="text-red-500">*</span></label>
+                        <input type="email" id="email" placeholder="Enter your email"
+                            class="w-full p-3 border border-gray-300 rounded-md text-base focus:border-blue-500 focus:outline-none">
+                        <div id="emailError" class="error-message hidden"></div>
+                    </div>
+
+                    <div class="mb-5">
+                        <label class="block text-gray-700 mb-2">Password <span class="text-red-500">*</span></label>
+                        <input type="password" id="password" placeholder="Enter your password"
+                            class="w-full p-3 border border-gray-300 rounded-md text-base focus:border-blue-500 focus:outline-none">
+                        <div id="passwordError" class="error-message hidden"></div>
+                    </div>
+
+                    <div class="flex justify-between items-center mb-5">
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" id="remember" class="cursor-pointer">
+                            <label for="remember" class="text-gray-700 cursor-pointer">Remember me</label>
+                        </div>
+                        <a href="#" class="text-blue-600">Forgot password?</a>
+                    </div>
+
+                    <button id="loginBtn"
+                        class="w-full bg-blue-600 text-white p-3 rounded-md font-medium text-base">
+                        LOGIN
+                    </button>
+
+                    <div class="text-center mt-5 text-gray-600">
+                        <p>Don't have an account? <a href="#" id="showSignup"
+                                class="text-blue-600 font-medium">Sign up here</a></p>
+                    </div>
+
+                    <div class="text-center mt-6 pt-6 border-t border-gray-200">
+                        <button id="guestBtn"
+                            class="bg-blue-600 text-white p-3 rounded-md font-medium text-base inline-flex items-center gap-2">
+                            <i class="fas fa-user-circle"></i> Continue as guest
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Signup Page -->
+            <div id="signupPage" class="bg-white rounded-xl shadow-xl overflow-hidden w-full mx-auto hidden">
+                <div class="p-6">
+                    <div class="logo-container flex justify-center mb-6">
+                        <!-- Logo for Free Invoice Builder -->
+                        <div class="logo text-white font-bold text-2xl flex items-center justify-center rounded-lg w-32 h-16">
+                            <img src=".//image/InvoiceBuilder_CW.Invoice.png" alt="Invoice Builder Logo">
+                        </div>
+                    </div>
+
+                    <h1 class="text-center font-semibold text-2xl text-gray-800 mb-6">Sign up free</h1>
+
+                    <div class="mb-5">
+                        <label class="block text-gray-700 mb-3 font-medium">I am signing up as</label>
+                        <div class="flex gap-2 mb-4">
+                            <button type="button"
+                                class="user-type-btn flex-1 border border-gray-300 rounded-md py-2 text-sm active"
+                                data-type="individual">Individual</button>
+                            <button type="button"
+                                class="user-type-btn flex-1 border border-gray-300 rounded-md py-2 text-sm"
+                                data-type="company">Company</button>
+                        </div>
+                    </div>
+
+                    <div class="mb-5">
+                        <label class="block text-gray-700 mb-3 font-medium">Do you sell or provide services online or
+                            offline?</label>
+                        <div class="grid grid-cols-3 gap-2 mb-4">
+                            <button type="button"
+                                class="business-type-btn border border-gray-300 rounded-md py-2 text-xs active">Online</button>
+                            <button type="button"
+                                class="business-type-btn border border-gray-300 rounded-md py-2 text-xs">Offline</button>
+                            <button type="button"
+                                class="business-type-btn border border-gray-300 rounded-md py-2 text-xs">Online &
+                                Offline</button>
+                        </div>
+                    </div>
+
+                    <div class="mb-5">
+                        <label class="block text-gray-700 mb-2">Business line <span
+                                class="text-red-500">*</span></label>
+                        <select id="businessLine"
+                            class="w-full p-3 border border-gray-300 rounded-md text-base focus:border-blue-500 focus:outline-none">
+                            <option value="">Select business line</option>
+                            <option value="it">IT Services</option>
+                            <option value="consulting">Consulting</option>
+                            <option value="retail">Retail</option>
+                            <option value="freelance">Freelance</option>
+                            <option value="other">Other</option>
+                        </select>
+                        <div id="businessLineError" class="error-message hidden"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 mb-5">
+                        <div>
+                            <label class="block text-gray-700 mb-2">First name <span
+                                    class="text-red-500">*</span></label>
+                            <input type="text" id="firstName" placeholder="First name"
+                                class="w-full p-3 border border-gray-300 rounded-md text-base focus:border-blue-500 focus:outline-none">
+                            <div id="firstNameError" class="error-message hidden"></div>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-2">Last name <span
+                                    class="text-red-500">*</span></label>
+                            <input type="text" id="lastName" placeholder="Last name"
+                                class="w-full p-3 border border-gray-300 rounded-md text-base focus:border-blue-500 focus:outline-none">
+                            <div id="lastNameError" class="error-message hidden"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-5">
+                        <label class="block text-gray-700 mb-2">Email address <span
+                                class="text-red-500">*</span></label>
+                        <input type="email" id="signup-email" placeholder="Enter your email"
+                            class="w-full p-3 border border-gray-300 rounded-md text-base focus:border-blue-500 focus:outline-none">
+                        <div id="signupEmailError" class="error-message hidden"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 mb-5">
+                        <div>
+                            <label class="block text-gray-700 mb-2">Password <span class="text-red-500">*</span></label>
+                            <input type="password" id="signup-password" placeholder="Create password"
+                                class="w-full p-3 border border-gray-300 rounded-md text-base focus:border-blue-500 focus:outline-none">
+                            <div id="signupPasswordError" class="error-message hidden"></div>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 mb-2">Confirm password <span
+                                    class="text-red-500">*</span></label>
+                            <input type="password" id="confirm-password" placeholder="Confirm password"
+                                class="w-full p-3 border border-gray-300 rounded-md text-base focus:border-blue-500 focus:outline-none">
+                            <div id="confirmPasswordError" class="error-message hidden"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 mb-5">
+                        <input type="checkbox" id="updates" class="cursor-pointer">
+                        <label for="updates" class="text-gray-700 cursor-pointer text-sm">
+                            Allow Free Invoice Builder to send occasional updates about additional products and
+                            services.
+                        </label>
+                    </div>
+
+                    <div class="text-center text-gray-600 text-sm mb-5">
+                        <p>By creating an account you agree to freeinvoicebuilder.com</p>
+                        <p><a href="#" class="text-blue-600">Terms of Service</a> and <a href="#"
+                                class="text-blue-600">Privacy Policy</a></p>
+                    </div>
+
+                    <button id="signupBtn"
+                        class="w-full bg-blue-600 text-white p-3 rounded-md font-medium text-base">
+                        Create account
+                    </button>
+
+                    <div class="text-center mt-5 text-gray-600">
+                        <p>Already have an account? <a href="#" id="showLogin"
+                                class="text-blue-600 font-medium">Login here</a></p>
+                    </div>
+
+                    <div class="text-center mt-6 pt-6 border-t border-gray-200">
+                        <button id="guestBtnSignup"
+                            class="bg-blue-600 text-white p-3 rounded-md font-medium text-base inline-flex items-center gap-2">
+                            <i class="fas fa-user-circle"></i> Continue as guest
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Container -->
+    <div id="dashboardContainer" class="hidden min-h-screen bg-gray-100">
+        <div class="flex min-h-screen">
+            <aside class="w-64 dashboard-primary text-white flex flex-col justify-between">
+                <div>
+                    <div class="px-6 py-4 border-b dashboard-primary-dark text-lg font-semibold">Invoice Builder</div>
+                    <nav class="px-4 py-6 space-y-4">
+                        <a href="#" class="flex items-center gap-2">
+                            <i class="fas fa-cog"></i>My settings
+                        </a>
+                        <a href="#" class="flex items-center gap-2">
+                            <i class="fas fa-globe"></i>International payments
+                        </a>
+                        <a href="#" class="flex items-center gap-2">
+                            <i class="fas fa-envelope"></i>Contact us
+                        </a>
+                    </nav>
+                </div>
+                <div class="px-6 py-4 border-t dashboard-primary-dark text-sm text-blue-200 flex items-center gap-2">
+                    <i class="fas fa-arrow-left"></i>
+                    <button id="logoutBtn">Logout</button>
+                </div>
+            </aside>
+
+            <main class="flex-1 p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-2xl font-bold text-gray-800">Recent invoices</h1>
+                    <button id="newInvoiceBtn"
+                        class="bg-blue-600 text-white px-4 py-2 rounded-md font-medium">New</button>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+                    <div class="text-center py-8">
+                        <p class="text-gray-500 mb-4">Nothing to see here yet. Click "New" above to get started!</p>
+                    </div>
+                </div>
+
+                <h2 class="text-xl font-bold text-gray-800 mb-4">All invoices</h2>
+                <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Invoice Number</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Invoice Type</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Client</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Issue Date</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Due Date</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Total Value</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200" id="invoicesTableBody">
+                            <tr>
+                                <td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">No invoices found
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Invoice Builder Container -->
+    <div id="invoiceBuilderContainer" class="hidden min-h-screen bg-gray-100">
+        <div class="flex min-h-screen">
+            <aside class="w-64 dashboard-primary text-white flex flex-col justify-between">
+                <div>
+                    <div class="px-6 py-4 border-b dashboard-primary-dark text-lg font-semibold">Invoice Builder</div>
+                    <nav class="px-4 py-6 space-y-4">
+                        <a href="#" class="flex items-center gap-2">
+                            <i class="fas fa-globe"></i>International payments
+                        </a>
+                        <a href="#" class="flex items-center gap-2">
+                            <i class="fas fa-envelope"></i>Contact us
+                        </a>
+                    </nav>
+                </div>
+                <div class="px-6 py-4 border-t dashboard-primary-dark text-sm text-blue-200 flex items-center gap-2">
+                    <i class="fas fa-arrow-left"></i>
+                    <button id="backToDashboard">Back to Dashboard</button>
+                </div>
+            </aside>
+
+            <main class="flex-1 p-6">
+                <div class="bg-white rounded-lg shadow-md max-w-5xl mx-auto p-6" id="invoice-content">
+                    <div class="flex items-center justify-between mb-6">
+                        <select id="templateSelect"
+                            class="border border-gray-300 rounded-md px-3 py-2 text-gray-700 focus:ring-blue-500 focus:ring-2">
+                            <option>Blank Template</option>
+                            <option>Web Developer Template</option>
+                            <option>Marketing Template</option>
+                            <option>Travel Template</option>
+                            <option>Consulting Agency Template</option>
+                            <option>Designer & Creative Agency Template</option>
+                            <option>Training, Tutoring & Education Organization Template</option>
+                            <option>Copy Writing & Content Template</option>
+                            <option>IT Service Template</option>
+                            <option>Video Production Template</option>
+                            <option>Audio Production Template</option>
+                            <option>Analyst Template</option>
+                            <option>Virtual Assistance Template</option>
+                            <option>Data Specialist Template</option>
+                            <option>Photography & Filing Template</option>
+                            <option>United Kingdom Template</option>
+                        </select>
+
+                        <div class="flex flex-col gap-2 text-sm">
+                            <div class="flex items-center gap-2">
+                                <label class="font-medium text-gray-600">Invoice #</label>
+                                <input type="text"
+                                    class="border border-gray-300 rounded-md px-2 py-1 w-20 text-center focus:ring-1 focus:ring-blue-500"
+                                    value="0004" id="invoiceNumber" />
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="font-medium text-gray-600">Issue date</label>
+                                <input type="date"
+                                    class="border border-gray-300 rounded-md px-2 py-1 text-gray-700 focus:ring-1 focus:ring-blue-500"
+                                    value="2025-10-06" id="issueDate" />
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="font-medium text-gray-600">Due date</label>
+                                <input type="date"
+                                    class="border border-gray-300 rounded-md px-2 py-1 text-gray-700 focus:ring-1 focus:ring-blue-500"
+                                    value="2025-11-06" id="dueDate" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center border-2 border-dashed border-blue-500 rounded-md p-4 mb-6 cursor-pointer"
+                        id="logoUpload">
+                        <div class="flex items-center gap-2 text-blue-500">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <span id="logoText">Choose logo or drop it here</span>
+                        </div>
+                        <input type="file" id="logoInput" class="hidden" accept="image/*">
+                        <img id="logoPreview" class="logo-preview hidden">
+                    </div>
+
+                    <!-- Custom Fields Section -->
+                    <div id="customFieldsSection" class="mb-4"></div>
+
+                    <!-- Company Info Section -->
+                    <div id="companyInfoSection" class="mb-4"></div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
+                        <div class="border-2 border-blue-500 rounded-lg p-4 relative cursor-pointer"
+                            id="senderSection">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-semibold text-gray-700">Sender</h3>
+                                <button id="openSenderModal"
+                                    class="text-blue-500 text-sm">Edit</button>
+                            </div>
+                            <p id="senderName" class="text-gray-700 font-medium">Sender name</p>
+                            <p id="senderDetails" class="text-sm text-gray-500">Sender contact details</p>
+                        </div>
+
+                        <div class="border-2 border-blue-500 rounded-lg p-4 relative cursor-pointer"
+                            id="receiverSection">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-semibold text-gray-700">Receiver</h3>
+                                <button id="openReceiverModal"
+                                    class="text-blue-500 text-sm">Edit</button>
+                            </div>
+                            <p id="receiverName" class="text-gray-700 font-medium">Recipient name</p>
+                            <p id="receiverDetails" class="text-sm text-gray-500">Recipient contact details</p>
+                        </div>
+                    </div>
+
+                    <!-- Add Item Button -->
+                    <div id="addItem"
+                        class="border-2 border-dashed border-blue-500 rounded-md py-3 text-center mb-4 cursor-pointer">
+                        <span class="text-blue-500 font-medium">+ Add new invoice item</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full border border-gray-200 text-sm" id="invoiceTable">
+                            <thead class="bg-gray-100">
+                                <tr>
+                                    <th class="text-left p-2 border-b text-blue-500">Item</th>
+                                    <th class="text-right p-2 border-b text-blue-500">Qty</th>
+                                    <th class="text-right p-2 border-b text-blue-500">Price</th>
+                                    <th class="text-right p-2 border-b text-blue-500">Total</th>
+                                    <th class="p-2 border-b"></th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Payment Section -->
+                    <div class="mt-6 flex justify-end">
+                        <div class="w-64">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-700">Subtotal</span><span id="subtotal"
+                                    class="text-gray-700">$0.00</span>
+                            </div>
+                            <div class="flex justify-between text-sm mt-1">
+                                <span class="text-gray-700">Tax</span><span id="tax" class="text-gray-700">$0.00</span>
+                            </div>
+                            <div class="flex justify-between font-semibold text-gray-800 mt-2 border-t pt-2">
+                                <span>Total</span><span id="total" class="text-blue-500">$0.00</span>
+                            </div>
+                            <div class="mt-2">
+                                <label class="text-xs text-gray-600">Currency:</label>
+                                <select id="currencySelect"
+                                    class="border border-gray-300 rounded-md px-2 py-1 text-xs w-full mt-1 focus:ring-1 focus:ring-blue-500">
+                                    <option value="USD">USD ($)</option>
+                                    <option value="PKR">PKR (₨)</option>
+                                    <option value="EUR">EUR (€)</option>
+                                    <option value="GBP">GBP (£)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Details Section -->
+                    <div id="paymentDetailsSection" class="mt-6 border border-gray-200 rounded-md p-4 hidden">
+                        <h3 class="font-semibold text-gray-700 mb-3">Payment Details</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs text-gray-600 mb-1">Payment Method</label>
+                                <select id="paymentMethod"
+                                    class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm">
+                                    <option value="bank">Bank Transfer</option>
+                                    <option value="credit">Credit Card</option>
+                                    <option value="paypal">PayPal</option>
+                                    <option value="cash">Cash</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-600 mb-1">Payment Due Date</label>
+                                <input type="date" id="paymentDueDate"
+                                    class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs text-gray-600 mb-1">Payment Instructions</label>
+                                <textarea id="paymentInstructions"
+                                    class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm" rows="2"
+                                    placeholder="Enter payment instructions..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6">
+                        <label class="text-sm font-medium text-gray-600">Invoice terms</label>
+                        <textarea
+                            class="w-full border border-gray-300 rounded-md mt-1 p-2 text-sm focus:ring-1 focus:ring-blue-500"
+                            rows="2" placeholder="Enter terms..." id="invoiceTerms"></textarea>
+                    </div>
+                </div>
+            </main>
+
+            <aside class="w-64 bg-white shadow-inner p-4 space-y-3">
+                <button id="addCustomFieldBtn"
+                    class="w-full border border-blue-500 text-blue-500 rounded-md py-2 text-sm">Add
+                    custom field</button>
+                <button id="addCompanyInfoBtn"
+                    class="w-full border border-blue-500 text-blue-500 rounded-md py-2 text-sm">Add
+                    company info</button>
+                <button id="addClientInfoBtn"
+                    class="w-full border border-blue-500 text-blue-500 rounded-md py-2 text-sm">Add
+                    client info</button>
+                <button id="addDescriptionBtn"
+                    class="w-full border border-blue-500 text-blue-500 rounded-md py-2 text-sm">Add
+                    description</button>
+                <button id="addPaymentBtn"
+                    class="w-full border border-blue-500 text-blue-500 rounded-md py-2 text-sm">Add
+                    payment</button>
+                <hr class="my-3">
+                <button id="deleteInvoiceBtn"
+                    class="w-full bg-red-500 text-white rounded-md py-2 text-sm">Delete
+                    invoice</button>
+                <button id="downloadPdfBtn"
+                    class="w-full bg-blue-500 text-white rounded-md py-2 text-sm">Download
+                    PDF</button>
+                <button id="saveInvoiceBtn"
+                    class="w-full bg-blue-500 text-white rounded-md py-2 text-sm">Save</button>
+            </aside>
+        </div>
+
+        <!-- Enhanced Sender / Receiver Modal -->
+        <div id="formModal" class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 p-4 ">
+            <div
+                class="bg-white w-full max-w-2xl rounded-lg shadow-lg p-5 relative modal-animation max-h-[90vh] overflow-y-auto">
+                <button id="closeModal"
+                    class="absolute top-3 right-3 text-gray-500 text-2xl">&times;</button>
+                <h2 id="formTitle" class="text-lg font-semibold mb-4 form-animation text-gray-900">Set Sender Data</h2>
+
+                <form id="infoForm" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm form-animation">
+                    <div class="md:col-span-2">
+                        <label class="font-medium text-gray-700 text-xs">Company / Sender name <span
+                                class="text-blue-500">*</span></label>
+                        <input id="companyName" type="text"
+                            class="border border-gray-300 rounded-md w-full px-2 py-1.5 mt-1 focus:ring-1 focus:ring-blue-500 text-sm"
+                            required>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="font-medium text-gray-700 text-xs">Tax Registration Number</label>
+                        <input id="taxNumber" type="text"
+                            class="border border-gray-300 rounded-md w-full px-2 py-1.5 mt-1 focus:ring-1 focus:ring-blue-500 text-sm">
+                    </div>
+
+                    <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-medium text-gray-700 text-xs">First name</label>
+                            <input id="firstNameModal" type="text"
+                                class="border border-gray-300 rounded-md w-full px-2 py-1.5 mt-1 focus:ring-1 focus:ring-blue-500 text-sm">
+                        </div>
+                        <div>
+                            <label class="font-medium text-gray-700 text-xs">Last name</label>
+                            <input id="lastNameModal" type="text"
+                                class="border border-gray-300 rounded-md w-full px-2 py-1.5 mt-1 focus:ring-1 focus:ring-blue-500 text-sm">
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="font-medium text-gray-700 text-xs">Address line 1</label>
+                        <input id="address1" type="text"
+                            class="border border-gray-300 rounded-md w-full px-2 py-1.5 mt-1 focus:ring-1 focus:ring-blue-500 text-sm">
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="font-medium text-gray-700 text-xs">Address line 2</label>
+                        <input id="address2" type="text"
+                            class="border border-gray-300 rounded-md w-full px-2 py-1.5 mt-1 focus:ring-1 focus:ring-blue-500 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="font-medium text-gray-700 text-xs">Postal code</label>
+                        <input id="postalCode" type="text"
+                            class="border border-gray-300 rounded-md w-full px-2 py-1.5 mt-1 focus:ring-1 focus:ring-blue-500 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="font-medium text-gray-700 text-xs">City</label>
+                        <input id="city" type="text"
+                            class="border border-gray-300 rounded-md w-full px-2 py-1.5 mt-1 focus:ring-1 focus:ring-blue-500 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="font-medium text-gray-700 text-xs">Country</label>
+                        <select id="country"
+                            class="border border-gray-300 rounded-md w-full px-2 py-1.5 mt-1 focus:ring-1 focus:ring-blue-500 text-sm">
+                            <option value="">-</option>
+                            <option value="US">United States</option>
+                            <option value="UK">United Kingdom</option>
+                            <option value="CA">Canada</option>
+                            <option value="DE">Germany</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="font-medium text-gray-700 text-xs">Phone number</label>
+                        <div class="flex mt-1">
+                            <select
+                                class="border border-gray-300 rounded-l-md px-2 py-1.5 w-16 text-xs focus:ring-1 focus:ring-blue-500">
+                                <option>+93</option>
+                                <option>+1</option>
+                                <option>+44</option>
+                                <option>+61</option>
+                            </select>
+                            <input id="phone" type="text"
+                                class="border border-gray-300 rounded-r-md w-full px-2 py-1.5 text-sm focus:ring-1 focus:ring-blue-500"
+                                placeholder="70 123 4567">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="font-medium text-gray-700 text-xs">Email</label>
+                        <input id="emailModal" type="email"
+                            class="border border-gray-300 rounded-md w-full px-2 py-1.5 mt-1 focus:ring-1 focus:ring-blue-500 text-sm">
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="font-medium text-gray-700 text-xs">Web site</label>
+                        <input id="website" type="text"
+                            class="border border-gray-300 rounded-md w-full px-2 py-1.5 mt-1 focus:ring-1 focus:ring-blue-500 text-sm">
+                    </div>
+                </form>
+
+                <div class="flex justify-end gap-3 mt-6 form-animation">
+                    <button id="cancelBtn"
+                        class="border border-gray-400 rounded-md px-4 py-2 text-sm">Cancel</button>
+                    <button id="saveBtn"
+                        class="bg-blue-500 text-white rounded-md px-4 py-2 text-sm">✔
+                        Save</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Field Modal -->
+        <div id="customFieldModal"
+            class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 p-4">
+            <div class="bg-white w-full max-w-md rounded-lg shadow-lg p-5 relative modal-animation">
+                <button id="closeCustomFieldModal"
+                    class="absolute top-3 right-3 text-gray-500 text-2xl">&times;</button>
+                <h2 class="text-lg font-semibold mb-4 text-gray-900">Add Custom Field</h2>
+                <form id="customFieldForm">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 mb-2 text-sm">Field Label</label>
+                        <input type="text" id="customFieldLabel"
+                            class="w-full p-2 border border-gray-300 rounded-md text-sm focus:ring-1 focus:ring-blue-500"
+                            placeholder="Enter field label" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 mb-2 text-sm">Field Value</label>
+                        <input type="text" id="customFieldValue"
+                            class="w-full p-2 border border-gray-300 rounded-md text-sm focus:ring-1 focus:ring-blue-500"
+                            placeholder="Enter field value" required>
+                    </div>
+                    <div class="flex justify-end gap-3 mt-6">
+                        <button type="button" id="cancelCustomField"
+                            class="border border-gray-400 rounded-md px-4 py-2 text-sm">Cancel</button>
+                        <button type="submit"
+                            class="bg-blue-500 text-white rounded-md px-4 py-2 text-sm">Add
+                            Field</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Invoice Modal -->
+    <div id="newInvoiceModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Create New Invoice</h3>
+                <button id="closeNewInvoiceModal" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Select a template for your new invoice:</p>
+                <select id="newInvoiceTemplate" class="w-full border border-gray-300 rounded-md px-3 py-2 mt-2">
+                    <option value="blank">Blank Template</option>
+                    <option value="web">Web Developer Template</option>
+                    <option value="marketing">Marketing Template</option>
+                    <option value="travel">Travel Template</option>
+                    <option value="consulting">Consulting Agency Template</option>
+                    <option value="design">Designer & Creative Agency Template</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button id="cancelNewInvoice" class="btn btn-cancel">Cancel</button>
+                <button id="createNewInvoice" class="btn btn-primary">Create Invoice</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentUser = null;
+        let currentInvoiceId = null;
+        let currentInvoiceData = null;
+        let currencySymbols = {
+            'USD': '$',
+            'PKR': '₨',
+            'EUR': '€',
+            'GBP': '£'
+        };
+        let exchangeRates = {
+            'USD': 1,
+            'PKR': 278.50,
+            'EUR': 0.92,
+            'GBP': 0.79
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
+            initApp();
+        });
+
+        function initApp() {
+            console.log('🔄 App initializing...');
+
+            // Check if user is already logged in
+            const userData = localStorage.getItem('userData');
+
+            if (userData) {
+                try {
+                    currentUser = JSON.parse(userData);
+                    console.log('✅ User found in localStorage:', currentUser.email);
+                    showDashboard();
+                    loadUserInvoices();
+                } catch (error) {
+                    console.error('❌ Error parsing user data:', error);
+                    showAuth();
+                }
+            } else {
+                console.log('👤 No user data found, showing auth form');
+                showAuth();
+            }
+
+            setupEventListeners();
+        }
+
+        function setupEventListeners() {
+            console.log('🔧 Setting up event listeners...');
+
+            // Auth event listeners
+            document.getElementById('showSignup')?.addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('signupPage').classList.remove('hidden');
+                console.log('🔄 Switching to signup page');
+            });
+
+            document.getElementById('showLogin')?.addEventListener('click', (e) => {
+                e.preventDefault();
+                document.getElementById('signupPage').classList.add('hidden');
+                document.getElementById('loginPage').classList.remove('hidden');
+                console.log('🔄 Switching to login page');
+            });
+
+            document.getElementById('loginBtn')?.addEventListener('click', handleLogin);
+            document.getElementById('signupBtn')?.addEventListener('click', handleSignup);
+            document.getElementById('guestBtn')?.addEventListener('click', handleGuestAccess);
+            document.getElementById('guestBtnSignup')?.addEventListener('click', handleGuestAccess);
+            document.getElementById('logoutBtn')?.addEventListener('click', handleLogout);
+            document.getElementById('newInvoiceBtn')?.addEventListener('click', showNewInvoiceModal);
+            document.getElementById('backToDashboard')?.addEventListener('click', showDashboard);
+
+            // New invoice modal event listeners
+            document.getElementById('closeNewInvoiceModal')?.addEventListener('click', closeNewInvoiceModal);
+            document.getElementById('cancelNewInvoice')?.addEventListener('click', closeNewInvoiceModal);
+            document.getElementById('createNewInvoice')?.addEventListener('click', createNewInvoice);
+
+            // User type selection
+            document.querySelectorAll('.user-type-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    document.querySelectorAll('.user-type-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    console.log('👤 User type selected:', this.dataset.type);
+                });
+            });
+
+            // Business type selection
+            document.querySelectorAll('.business-type-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    document.querySelectorAll('.business-type-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    console.log('🏢 Business type selected:', this.textContent);
+                });
+            });
+
+            console.log('✅ All event listeners set up successfully');
+        }
+
+        function showNewInvoiceModal() {
+            console.log('📄 Showing new invoice modal');
+            document.getElementById('newInvoiceModal').classList.remove('hidden');
+        }
+
+        function closeNewInvoiceModal() {
+            console.log('❌ Closing new invoice modal');
+            document.getElementById('newInvoiceModal').classList.add('hidden');
+        }
+
+        function createNewInvoice() {
+            console.log('✅ Creating new invoice');
+            closeNewInvoiceModal();
+            showInvoiceBuilder();
+        }
+
+        function validateEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+
+        function validatePassword(password) {
+            return password.length >= 6;
+        }
+
+        function showError(elementId, message) {
+            const errorElement = document.getElementById(elementId);
+            errorElement.textContent = message;
+            errorElement.classList.remove('hidden');
+        }
+
+        function hideError(elementId) {
+            const errorElement = document.getElementById(elementId);
+            errorElement.classList.add('hidden');
+        }
+
+        function showLoading(button) {
+            button.classList.add('loading');
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+        }
+
+        function hideLoading(button, originalText) {
+            button.classList.remove('loading');
+            button.disabled = false;
+            button.innerHTML = originalText;
+        }
+
+        // FIXED: Login function using localStorage
+        async function handleLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const loginBtn = document.getElementById('loginBtn');
+            const originalText = loginBtn.innerHTML;
+
+            // Reset errors
+            hideError('emailError');
+            hideError('passwordError');
+
+            let hasError = false;
+
+            if (!email) {
+                showError('emailError', 'Email is required');
+                hasError = true;
+            } else if (!validateEmail(email)) {
+                showError('emailError', 'Please enter a valid email');
+                hasError = true;
+            }
+
+            if (!password) {
+                showError('passwordError', 'Password is required');
+                hasError = true;
+            }
+
+            if (hasError) return;
+
+            console.log('🔐 Login attempt for:', email);
+            showLoading(loginBtn);
+
+            // Simulate API call delay
+            setTimeout(() => {
+                try {
+                    // Check if user exists in localStorage
+                    const users = JSON.parse(localStorage.getItem('users') || '[]');
+                    const user = users.find(u => u.email === email && u.password === password);
+
+                    if (user) {
+                        // Login successful
+                        currentUser = {
+                            id: user.id,
+                            fullName: user.fullName,
+                            email: user.email,
+                            userType: user.userType
+                        };
+
+                        localStorage.setItem('userData', JSON.stringify(currentUser));
+                        console.log('✅ Login successful, user saved to localStorage');
+
+                        // Load user invoices
+                        loadUserInvoices();
+                        showDashboard();
+                    } else {
+                        showError('passwordError', 'Invalid email or password');
+                    }
+                } catch (error) {
+                    console.error('Login error:', error);
+                    showError('passwordError', 'Login failed. Please try again.');
+                } finally {
+                    hideLoading(loginBtn, originalText);
+                }
+            }, 1000);
+        }
+
+        // FIXED: Signup function using localStorage
+        async function handleSignup() {
+            const firstName = document.getElementById('firstName').value;
+            const lastName = document.getElementById('lastName').value;
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            const businessLine = document.getElementById('businessLine').value;
+            const signupBtn = document.getElementById('signupBtn');
+            const originalText = signupBtn.innerHTML;
+
+            // Reset errors
+            hideError('firstNameError');
+            hideError('lastNameError');
+            hideError('signupEmailError');
+            hideError('signupPasswordError');
+            hideError('confirmPasswordError');
+            hideError('businessLineError');
+
+            let hasError = false;
+
+            if (!firstName) {
+                showError('firstNameError', 'First name is required');
+                hasError = true;
+            }
+
+            if (!lastName) {
+                showError('lastNameError', 'Last name is required');
+                hasError = true;
+            }
+
+            if (!email) {
+                showError('signupEmailError', 'Email is required');
+                hasError = true;
+            } else if (!validateEmail(email)) {
+                showError('signupEmailError', 'Please enter a valid email');
+                hasError = true;
+            }
+
+            if (!password) {
+                showError('signupPasswordError', 'Password is required');
+                hasError = true;
+            } else if (!validatePassword(password)) {
+                showError('signupPasswordError', 'Password must be at least 6 characters');
+                hasError = true;
+            }
+
+            if (!confirmPassword) {
+                showError('confirmPasswordError', 'Please confirm your password');
+                hasError = true;
+            } else if (password !== confirmPassword) {
+                showError('confirmPasswordError', 'Passwords do not match');
+                hasError = true;
+            }
+
+            if (!businessLine) {
+                showError('businessLineError', 'Business line is required');
+                hasError = true;
+            }
+
+            if (hasError) return;
+
+            console.log(' Signup attempt for:', email);
+            showLoading(signupBtn);
+
+            // Simulate API call delay
+            setTimeout(() => {
+                try {
+                    // Check if user already exists
+                    const users = JSON.parse(localStorage.getItem('users') || '[]');
+                    const existingUser = users.find(u => u.email === email);
+
+                    if (existingUser) {
+                        showError('signupEmailError', 'User already exists with this email');
+                        hideLoading(signupBtn, originalText);
+                        return;
+                    }
+
+                    const userType = document.querySelector('.user-type-btn.active')?.dataset.type || 'individual';
+                    const businessType = document.querySelector('.business-type-btn.active')?.textContent || 'online';
+
+                    // Create new user
+                    const newUser = {
+                        id: 'user_' + Date.now(),
+                        firstName,
+                        lastName,
+                        fullName: `${firstName} ${lastName}`,
+                        email,
+                        password, // Note: In real app, encrypt password
+                        userType,
+                        businessType,
+                        businessLine,
+                        createdAt: new Date().toISOString()
+                    };
+
+                    // Save to users list
+                    users.push(newUser);
+                    localStorage.setItem('users', JSON.stringify(users));
+
+                    // Set as current user
+                    currentUser = {
+                        id: newUser.id,
+                        fullName: newUser.fullName,
+                        email: newUser.email,
+                        userType: newUser.userType
+                    };
+
+                    localStorage.setItem('userData', JSON.stringify(currentUser));
+                    console.log(' Signup successful, user saved to localStorage');
+
+                    alert('Account created successfully! You are now logged in.');
+                    showDashboard();
+                } catch (error) {
+                    console.error('Signup error:', error);
+                    showError('signupEmailError', 'Signup failed. Please try again.');
+                } finally {
+                    hideLoading(signupBtn, originalText);
+                }
+            }, 1000);
+        }
+
+        function handleGuestAccess() {
+            console.log(' Guest access requested');
+
+            currentUser = {
+                id: 'guest_' + Date.now(),
+                fullName: 'Guest User',
+                email: 'guest@example.com',
+                userType: 'guest'
+            };
+
+            localStorage.setItem('userData', JSON.stringify(currentUser));
+            console.log(' Guest session started');
+            showInvoiceBuilder(); // Guest goes directly to invoice builder
+        }
+
+        function handleLogout() {
+            console.log(' Logout requested');
+
+            localStorage.removeItem('userData');
+            currentUser = null;
+            console.log(' User logged out, localStorage cleared');
+
+            // Reload the page to reset the application state
+            location.reload();
+        }
+
+        function showAuth() {
+            console.log(' Showing authentication form');
+
+            document.getElementById('authContainer').classList.remove('hidden');
+            document.getElementById('dashboardContainer').classList.add('hidden');
+            document.getElementById('invoiceBuilderContainer').classList.add('hidden');
+
+            // Reset forms
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('firstName').value = '';
+            document.getElementById('lastName').value = '';
+            document.getElementById('signup-email').value = '';
+            document.getElementById('signup-password').value = '';
+            document.getElementById('confirm-password').value = '';
+            document.getElementById('businessLine').value = '';
+
+            // Reset errors
+            hideError('emailError');
+            hideError('passwordError');
+            hideError('firstNameError');
+            hideError('lastNameError');
+            hideError('signupEmailError');
+            hideError('signupPasswordError');
+            hideError('confirmPasswordError');
+            hideError('businessLineError');
+
+            // Show login page by default
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('signupPage').classList.add('hidden');
+        }
+
+        async function showDashboard() {
+            console.log('📊 Showing dashboard for user:', currentUser?.email);
+
+            document.getElementById('authContainer').classList.add('hidden');
+            document.getElementById('dashboardContainer').classList.remove('hidden');
+            document.getElementById('invoiceBuilderContainer').classList.add('hidden');
+
+            // Load user invoices if not guest
+            if (currentUser && currentUser.userType !== 'guest') {
+                await loadUserInvoices();
+            }
+        }
+
+        function showInvoiceBuilder(invoiceData = null) {
+            console.log('🧾 Opening invoice builder');
+
+            document.getElementById('authContainer').classList.add('hidden');
+            document.getElementById('dashboardContainer').classList.add('hidden');
+            document.getElementById('invoiceBuilderContainer').classList.remove('hidden');
+            
+            if (invoiceData) {
+                loadInvoiceData(invoiceData);
+            } else {
+                initInvoiceBuilder();
+            }
+        }
+
+        // FIXED: Load invoices from localStorage
+        async function loadUserInvoices() {
+            if (!currentUser || currentUser.userType === 'guest') return;
+
+            try {
+                console.log('📋 Loading invoices for user:', currentUser.id);
+
+                // Load from localStorage
+                const invoices = JSON.parse(localStorage.getItem('invoices') || '[]');
+                const userInvoices = invoices.filter(inv => inv.userId === currentUser.id);
+
+                displayInvoices(userInvoices);
+            } catch (error) {
+                console.error('Error loading invoices:', error);
+            }
+        }
+
+        function displayInvoices(invoices) {
+            const invoicesTableBody = document.getElementById('invoicesTableBody');
+
+            if (!invoices || invoices.length === 0) {
+                invoicesTableBody.innerHTML = '<tr><td colspan="7" class="px-6 py-4 text-center text-sm text-gray-500">No invoices found</td></tr>';
+                return;
+            }
+
+            invoicesTableBody.innerHTML = invoices.map(invoice => `
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${invoice.invoiceNumber}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${invoice.template}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${invoice.receiver?.companyName || 'N/A'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${new Date(invoice.issueDate).toLocaleDateString()}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${new Date(invoice.dueDate).toLocaleDateString()}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${invoice.total}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <button class="edit-invoice text-blue-600 mr-2" data-id="${invoice.id}">Edit</button>
+                        <button class="delete-invoice text-red-600" data-id="${invoice.id}">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Add event listeners for edit and delete buttons
+            document.querySelectorAll('.edit-invoice').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const invoiceId = this.getAttribute('data-id');
+                    editInvoice(invoiceId);
+                });
+            });
+
+            document.querySelectorAll('.delete-invoice').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const invoiceId = this.getAttribute('data-id');
+                    deleteInvoice(invoiceId);
+                });
+            });
+        }
+
+        // EDIT INVOICE FUNCTIONALITY
+        function editInvoice(invoiceId) {
+            console.log('✏️ Editing invoice:', invoiceId);
+            
+            const invoices = JSON.parse(localStorage.getItem('invoices') || '[]');
+            const invoiceToEdit = invoices.find(inv => inv.id === invoiceId);
+            
+            if (invoiceToEdit) {
+                currentInvoiceId = invoiceId;
+                currentInvoiceData = invoiceToEdit;
+                showInvoiceBuilder(invoiceToEdit);
+            } else {
+                alert('Invoice not found!');
+            }
+        }
+
+        // DELETE INVOICE FUNCTIONALITY
+        function deleteInvoice(invoiceId) {
+            console.log('🗑️ Deleting invoice:', invoiceId);
+            
+            if (confirm('Are you sure you want to delete this invoice?')) {
+                const invoices = JSON.parse(localStorage.getItem('invoices') || '[]');
+                const updatedInvoices = invoices.filter(inv => inv.id !== invoiceId);
+                
+                localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
+                alert('Invoice deleted successfully!');
+                
+                // Reload the invoices list
+                loadUserInvoices();
+            }
+        }
+
+        // LOAD INVOICE DATA FOR EDITING
+        function loadInvoiceData(invoiceData) {
+            console.log('📥 Loading invoice data for editing:', invoiceData);
+            
+            // Set basic invoice information
+            document.getElementById('invoiceNumber').value = invoiceData.invoiceNumber || '0001';
+            document.getElementById('issueDate').value = invoiceData.issueDate || new Date().toISOString().split('T')[0];
+            document.getElementById('dueDate').value = invoiceData.dueDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+            document.getElementById('templateSelect').value = invoiceData.template || 'Blank Template';
+            
+            // Set sender and receiver information
+            if (invoiceData.sender) {
+                document.getElementById('senderName').textContent = invoiceData.sender.companyName || 'Sender name';
+                document.getElementById('senderDetails').textContent = 
+                    [invoiceData.sender.email, invoiceData.sender.phone, invoiceData.sender.address1, 
+                     invoiceData.sender.city, invoiceData.sender.country].filter(Boolean).join(', ') || 'Sender contact details';
+            }
+            
+            if (invoiceData.receiver) {
+                document.getElementById('receiverName').textContent = invoiceData.receiver.companyName || 'Recipient name';
+                document.getElementById('receiverDetails').textContent = 
+                    [invoiceData.receiver.email, invoiceData.receiver.phone, invoiceData.receiver.address1, 
+                     invoiceData.receiver.city, invoiceData.receiver.country].filter(Boolean).join(', ') || 'Recipient contact details';
+            }
+            
+            // Load items
+            const tbody = document.getElementById('invoiceTable').getElementsByTagName('tbody')[0];
+            tbody.innerHTML = '';
+            
+            if (invoiceData.items && invoiceData.items.length > 0) {
+                invoiceData.items.forEach(item => {
+                    addItemToTable(item.description, item.quantity, item.price);
+                });
+            } else {
+                addNewItem();
+            }
+            
+            // Set currency
+            document.getElementById('currencySelect').value = invoiceData.currency || 'USD';
+            
+            // Set terms
+            document.getElementById('invoiceTerms').value = invoiceData.terms || '';
+            
+            // Set payment details if they exist
+            if (invoiceData.payment) {
+                const paymentSection = document.getElementById('paymentDetailsSection');
+                paymentSection.classList.remove('hidden');
+                document.getElementById('addPaymentBtn').textContent = 'Hide Payment';
+                
+                document.getElementById('paymentMethod').value = invoiceData.payment.method || 'bank';
+                document.getElementById('paymentDueDate').value = invoiceData.payment.dueDate || '';
+                document.getElementById('paymentInstructions').value = invoiceData.payment.instructions || '';
+            }
+            
+            // Update totals
+            updateTotals();
+            
+            console.log('✅ Invoice data loaded successfully');
+        }
+
+        function initInvoiceBuilder() {
+            console.log('🔧 Initializing invoice builder...');
+
+            // Logo Upload Functionality
+            const logoUpload = document.getElementById('logoUpload');
+            const logoInput = document.getElementById('logoInput');
+            const logoPreview = document.getElementById('logoPreview');
+            const logoText = document.getElementById('logoText');
+
+            if (logoUpload) {
+                logoUpload.addEventListener('click', function () {
+                    logoInput.click();
+                });
+
+                logoInput.addEventListener('change', function (e) {
+                    if (this.files.length > 0) {
+                        handleLogoFile(this.files[0]);
+                    }
+                });
+            }
+
+            function handleLogoFile(file) {
+                if (file && file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        logoPreview.src = e.target.result;
+                        logoPreview.classList.remove('hidden');
+                        logoText.textContent = 'Logo uploaded';
+                        console.log('🖼️ Logo uploaded successfully');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            }
+
+            // Modal Functionality
+            const formModal = document.getElementById('formModal');
+            const openSenderModal = document.getElementById('openSenderModal');
+            const openReceiverModal = document.getElementById('openReceiverModal');
+            const closeModal = document.getElementById('closeModal');
+            const cancelBtn = document.getElementById('cancelBtn');
+            const saveBtn = document.getElementById('saveBtn');
+            const formTitle = document.getElementById('formTitle');
+
+            let currentModalType = 'sender';
+
+            if (openSenderModal) {
+                openSenderModal.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    currentModalType = 'sender';
+                    formTitle.textContent = 'Set Sender Data';
+                    formModal.classList.remove('hidden');
+                    console.log('📝 Opening sender modal');
+                });
+            }
+
+            if (openReceiverModal) {
+                openReceiverModal.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    currentModalType = 'receiver';
+                    formTitle.textContent = 'Set Receiver Data';
+                    formModal.classList.remove('hidden');
+                    console.log('📝 Opening receiver modal');
+                });
+            }
+
+            function closeModalFunc() {
+                formModal.classList.add('hidden');
+                console.log('❌ Modal closed');
+            }
+
+            if (closeModal) {
+                closeModal.addEventListener('click', closeModalFunc);
+            }
+            if (cancelBtn) {
+                cancelBtn.addEventListener('click', closeModalFunc);
+            }
+
+            if (saveBtn) {
+                saveBtn.addEventListener('click', function () {
+                    const companyName = document.getElementById('companyName').value;
+                    const firstName = document.getElementById('firstNameModal').value;
+                    const lastName = document.getElementById('lastNameModal').value;
+                    const email = document.getElementById('emailModal').value;
+                    const phone = document.getElementById('phone').value;
+                    const address1 = document.getElementById('address1').value;
+                    const city = document.getElementById('city').value;
+                    const country = document.getElementById('country').value;
+
+                    if (currentModalType === 'sender') {
+                        document.getElementById('senderName').textContent = companyName || 'Sender name';
+                        document.getElementById('senderDetails').textContent =
+                            [email, phone, address1, city, country].filter(Boolean).join(', ') || 'Sender contact details';
+                        console.log('✅ Sender information updated');
+                    } else {
+                        document.getElementById('receiverName').textContent = companyName || 'Recipient name';
+                        document.getElementById('receiverDetails').textContent =
+                            [email, phone, address1, city, country].filter(Boolean).join(', ') || 'Recipient contact details';
+                        console.log('✅ Receiver information updated');
+                    }
+
+                    closeModalFunc();
+                });
+            }
+
+            // Add Item Button
+            const addItemBtn = document.getElementById('addItem');
+            if (addItemBtn) {
+                addItemBtn.addEventListener('click', addNewItem);
+            }
+
+            // Invoice Table Functionality
+            const invoiceTable = document.getElementById('invoiceTable')?.getElementsByTagName('tbody')[0];
+
+            if (invoiceTable && invoiceTable.rows.length === 0) {
+                addNewItem();
+            }
+
+            // Currency Select
+            const currencySelect = document.getElementById('currencySelect');
+            if (currencySelect) {
+                currencySelect.addEventListener('change', updateCurrency);
+            }
+
+            // Payment Button
+            const addPaymentBtn = document.getElementById('addPaymentBtn');
+            if (addPaymentBtn) {
+                addPaymentBtn.addEventListener('click', function () {
+                    const paymentSection = document.getElementById('paymentDetailsSection');
+                    if (paymentSection.classList.contains('hidden')) {
+                        paymentSection.classList.remove('hidden');
+                        addPaymentBtn.textContent = 'Hide Payment';
+                    } else {
+                        paymentSection.classList.add('hidden');
+                        addPaymentBtn.textContent = 'Add Payment';
+                    }
+                });
+            }
+
+            // Additional button functionalities
+            const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+            const deleteInvoiceBtn = document.getElementById('deleteInvoiceBtn');
+            const saveInvoiceBtn = document.getElementById('saveInvoiceBtn');
+
+            if (downloadPdfBtn) {
+                downloadPdfBtn.addEventListener('click', function () {
+                    const element = document.getElementById('invoice-content');
+                    html2pdf().from(element).save('invoice.pdf');
+                    console.log('📄 PDF downloaded');
+                });
+            }
+
+            if (deleteInvoiceBtn) {
+                deleteInvoiceBtn.addEventListener('click', function () {
+                    if (confirm('Are you sure you want to delete this invoice?')) {
+                        alert('Invoice deleted successfully!');
+                        console.log('🗑️ Invoice deleted');
+                        showDashboard();
+                    }
+                });
+            }
+
+            if (saveInvoiceBtn) {
+                saveInvoiceBtn.addEventListener('click', async function () {
+                    await saveInvoiceToStorage();
+                });
+            }
+
+            // Custom Field Functionality
+            const addCustomFieldBtn = document.getElementById('addCustomFieldBtn');
+            const customFieldModal = document.getElementById('customFieldModal');
+            const closeCustomFieldModal = document.getElementById('closeCustomFieldModal');
+            const cancelCustomField = document.getElementById('cancelCustomField');
+            const customFieldForm = document.getElementById('customFieldForm');
+
+            if (addCustomFieldBtn) {
+                addCustomFieldBtn.addEventListener('click', function () {
+                    customFieldModal.classList.remove('hidden');
+                });
+            }
+
+            if (closeCustomFieldModal) {
+                closeCustomFieldModal.addEventListener('click', function () {
+                    customFieldModal.classList.add('hidden');
+                });
+            }
+
+            if (cancelCustomField) {
+                cancelCustomField.addEventListener('click', function () {
+                    customFieldModal.classList.add('hidden');
+                });
+            }
+
+            if (customFieldForm) {
+                customFieldForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    const label = document.getElementById('customFieldLabel').value;
+                    const value = document.getElementById('customFieldValue').value;
+
+                    addCustomField(label, value);
+                    customFieldModal.classList.add('hidden');
+                    customFieldForm.reset();
+                });
+            }
+
+            // Company Info Functionality
+            const addCompanyInfoBtn = document.getElementById('addCompanyInfoBtn');
+            if (addCompanyInfoBtn) {
+                addCompanyInfoBtn.addEventListener('click', function () {
+                    addCompanyInfo();
+                });
+            }
+
+            console.log('✅ Invoice builder initialized successfully');
+        }
+
+        // FIXED: Save invoice to localStorage with better error handling
+        async function saveInvoiceToStorage() {
+            if (!currentUser) {
+                alert('Please login to save invoices.');
+                return;
+            }
+
+            const saveBtn = document.getElementById('saveInvoiceBtn');
+            const originalText = saveBtn.innerHTML;
+            showLoading(saveBtn);
+
+            try {
+                // Safely collect all invoice data with null checks
+                const invoiceNumber = document.getElementById('invoiceNumber');
+                const issueDate = document.getElementById('issueDate');
+                const dueDate = document.getElementById('dueDate');
+                const templateSelect = document.getElementById('templateSelect');
+                const logoPreview = document.getElementById('logoPreview');
+                const senderName = document.getElementById('senderName');
+                const receiverName = document.getElementById('receiverName');
+                const subtotal = document.getElementById('subtotal');
+                const tax = document.getElementById('tax');
+                const total = document.getElementById('total');
+                const currencySelect = document.getElementById('currencySelect');
+                const invoiceTerms = document.getElementById('invoiceTerms');
+                const paymentDetailsSection = document.getElementById('paymentDetailsSection');
+                const paymentMethod = document.getElementById('paymentMethod');
+                const paymentDueDate = document.getElementById('paymentDueDate');
+                const paymentInstructions = document.getElementById('paymentInstructions');
+
+                // Validate required elements exist
+                if (!invoiceNumber || !issueDate || !dueDate) {
+                    throw new Error('Required invoice fields are missing');
+                }
+
+                const invoiceData = {
+                    id: currentInvoiceId || 'inv_' + Date.now(),
+                    userId: currentUser.id,
+                    invoiceNumber: invoiceNumber.value || '0001',
+                    issueDate: issueDate.value || new Date().toISOString().split('T')[0],
+                    dueDate: dueDate.value || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                    template: templateSelect?.value || 'Blank Template',
+                    logo: logoPreview?.src || '',
+                    sender: {
+                        companyName: senderName?.textContent || 'Sender name',
+                    },
+                    receiver: {
+                        companyName: receiverName?.textContent || 'Recipient name',
+                    },
+                    items: getInvoiceItems(),
+                    subtotal: parseFloat(subtotal?.textContent.replace(/[^\d.-]/g, '') || 0),
+                    tax: parseFloat(tax?.textContent.replace(/[^\d.-]/g, '') || 0),
+                    total: parseFloat(total?.textContent.replace(/[^\d.-]/g, '') || 0),
+                    currency: currencySelect?.value || 'USD',
+                    terms: invoiceTerms?.value || '',
+                    payment: paymentDetailsSection?.classList.contains('hidden') ? null : {
+                        method: paymentMethod?.value || 'bank',
+                        dueDate: paymentDueDate?.value || '',
+                        instructions: paymentInstructions?.value || ''
+                    },
+                    createdAt: currentInvoiceData?.createdAt || new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                };
+
+                console.log('💾 Saving invoice data:', invoiceData);
+
+                // Save to localStorage
+                const invoices = JSON.parse(localStorage.getItem('invoices') || '[]');
+                
+                if (currentInvoiceId) {
+                    // Update existing invoice
+                    const index = invoices.findIndex(inv => inv.id === currentInvoiceId);
+                    if (index !== -1) {
+                        invoices[index] = invoiceData;
+                    }
+                } else {
+                    // Add new invoice
+                    invoices.push(invoiceData);
+                }
+                
+                localStorage.setItem('invoices', JSON.stringify(invoices));
+
+                alert('✅ Invoice saved successfully!');
+                console.log('💾 Invoice saved to localStorage:', invoiceData);
+
+                // Reset current invoice data
+                currentInvoiceId = null;
+                currentInvoiceData = null;
+
+                // Reload invoices in dashboard
+                await loadUserInvoices();
+
+                // Optionally go back to dashboard
+                showDashboard();
+            } catch (error) {
+                console.error('❌ Error saving invoice:', error);
+                alert('❌ Error saving invoice: ' + error.message);
+            } finally {
+                hideLoading(saveBtn, originalText);
+            }
+        }
+
+        // FIXED: Get invoice items with better error handling
+        function getInvoiceItems() {
+            const items = [];
+            try {
+                const invoiceTable = document.getElementById('invoiceTable');
+                if (!invoiceTable) return items;
+
+                const tbody = invoiceTable.getElementsByTagName('tbody')[0];
+                if (!tbody) return items;
+
+                const rows = tbody.querySelectorAll('tr');
+
+                rows.forEach(row => {
+                    try {
+                        // Safely get input elements
+                        const descriptionInput = row.querySelector('input[type="text"]');
+                        const numberInputs = row.querySelectorAll('input[type="number"]');
+
+                        const description = descriptionInput?.value || '';
+                        const quantity = parseFloat(numberInputs[0]?.value) || 0;
+                        const price = parseFloat(numberInputs[1]?.value) || 0;
+                        const total = quantity * price;
+
+                        if (description.trim()) {
+                            items.push({
+                                description: description.trim(),
+                                quantity,
+                                price,
+                                total
+                            });
+                        }
+                    } catch (rowError) {
+                        console.warn('Error processing row:', rowError);
+                    }
+                });
+            } catch (error) {
+                console.error('Error getting invoice items:', error);
+            }
+
+            return items;
+        }
+
+        function updateCurrency() {
+            const currencySelect = document.getElementById('currencySelect');
+            const selectedCurrency = currencySelect.value;
+            const symbol = currencySymbols[selectedCurrency] || '$';
+
+            console.log('💱 Currency changed to:', selectedCurrency);
+
+            // Update all currency displays
+            updateTotals();
+        }
+
+        function addNewItem() {
+            const invoiceTable = document.getElementById('invoiceTable');
+            if (!invoiceTable) return;
+
+            const tbody = invoiceTable.getElementsByTagName('tbody')[0];
+            if (!tbody) return;
+
+            addItemToTable('', 1, 0);
+            updateTotals();
+            console.log('➕ New item added to invoice');
+        }
+
+        function addItemToTable(description = '', quantity = 1, price = 0) {
+            const invoiceTable = document.getElementById('invoiceTable');
+            if (!invoiceTable) return;
+
+            const tbody = invoiceTable.getElementsByTagName('tbody')[0];
+            if (!tbody) return;
+
+            const newRow = tbody.insertRow();
+
+            const currencySelect = document.getElementById('currencySelect');
+            const selectedCurrency = currencySelect?.value || 'USD';
+            const symbol = currencySymbols[selectedCurrency] || '$';
+
+            newRow.innerHTML = `
+                <td class="p-2 border-b">
+                    <input type="text" class="w-full border-none focus:outline-none bg-transparent focus:ring-1 focus:ring-blue-500 rounded px-1" 
+                           value="${description}" placeholder="Item description">
+                </td>
+                <td class="p-2 border-b">
+                    <input type="number" class="w-full border-none focus:outline-none bg-transparent text-right focus:ring-1 focus:ring-blue-500 rounded px-1" 
+                           value="${quantity}" min="0">
+                </td>
+                <td class="p-2 border-b">
+                    <input type="number" class="w-full border-none focus:outline-none bg-transparent text-right focus:ring-1 focus:ring-blue-500 rounded px-1" 
+                           value="${price.toFixed(2)}" min="0" step="0.01">
+                </td>
+                <td class="p-2 border-b text-right">${symbol}${(quantity * price).toFixed(2)}</td>
+                <td class="p-2 border-b text-center">
+                    <button class="text-red-500 delete-item">×</button>
+                </td>
+            `;
+
+            // Add event listeners
+            const inputs = newRow.querySelectorAll('input');
+            inputs.forEach(input => {
+                input.addEventListener('input', updateTotals);
+            });
+
+            newRow.querySelector('.delete-item').addEventListener('click', function () {
+                newRow.remove();
+                updateTotals();
+                console.log('➖ Item removed from invoice');
+            });
+        }
+
+        function updateTotals() {
+            let subtotal = 0;
+            const invoiceTable = document.getElementById('invoiceTable');
+            if (!invoiceTable) return;
+
+            const currencySelect = document.getElementById('currencySelect');
+            const selectedCurrency = currencySelect?.value || 'USD';
+            const symbol = currencySymbols[selectedCurrency] || '$';
+
+            const tbody = invoiceTable.getElementsByTagName('tbody')[0];
+            if (!tbody) return;
+
+            const rows = tbody.querySelectorAll('tr');
+
+            rows.forEach(row => {
+                const numberInputs = row.querySelectorAll('input[type="number"]');
+                const totalCell = row.cells[3];
+
+                if (numberInputs.length >= 2 && totalCell) {
+                    const qty = parseFloat(numberInputs[0]?.value) || 0;
+                    const price = parseFloat(numberInputs[1]?.value) || 0;
+                    const total = qty * price;
+
+                    totalCell.textContent = `${symbol}${total.toFixed(2)}`;
+                    subtotal += total;
+                }
+            });
+
+            const subtotalElement = document.getElementById('subtotal');
+            const taxElement = document.getElementById('tax');
+            const totalElement = document.getElementById('total');
+
+            const tax = subtotal * 0.1; // 10% tax for example
+            const total = subtotal + tax;
+
+            if (subtotalElement) subtotalElement.textContent = `${symbol}${subtotal.toFixed(2)}`;
+            if (taxElement) taxElement.textContent = `${symbol}${tax.toFixed(2)}`;
+            if (totalElement) totalElement.textContent = `${symbol}${total.toFixed(2)}`;
+
+            console.log('💰 Totals updated - Subtotal:', subtotal, 'Tax:', tax, 'Total:', total);
+        }
+
+        // Custom Field Functions
+        function addCustomField(label, value) {
+            const customFieldsSection = document.getElementById('customFieldsSection');
+            if (!customFieldsSection) return;
+
+            const fieldId = 'custom-field-' + Date.now();
+
+            const fieldHTML = `
+                <div class="custom-field" id="${fieldId}">
+                    <div class="custom-field-header">
+                        <span class="custom-field-label">${label}</span>
+                        <span class="delete-custom-field" onclick="deleteCustomField('${fieldId}')">×</span>
+                    </div>
+                    <div class="custom-field-value">${value}</div>
+                </div>
+            `;
+
+            customFieldsSection.innerHTML += fieldHTML;
+            console.log('📝 Custom field added:', label, value);
+        }
+
+        function deleteCustomField(fieldId) {
+            const field = document.getElementById(fieldId);
+            if (field) {
+                field.remove();
+                console.log('🗑️ Custom field deleted:', fieldId);
+            }
+        }
+
+        // Company Info Functions
+        function addCompanyInfo() {
+            const companyInfoSection = document.getElementById('companyInfoSection');
+            if (!companyInfoSection) return;
+
+            const infoId = 'company-info-' + Date.now();
+
+            const infoHTML = `
+                <div class="custom-field" id="${infoId}">
+                    <div class="custom-field-header">
+                        <span class="custom-field-label">Company Information</span>
+                        <span class="delete-custom-field" onclick="deleteCustomField('${infoId}')">×</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
+                        <div>
+                            <label class="text-xs text-gray-600">Company Name</label>
+                            <input type="text" class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm focus:ring-1 focus:ring-blue-500" placeholder="Enter company name">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-600">Tax ID</label>
+                            <input type="text" class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm focus:ring-1 focus:ring-blue-500" placeholder="Enter tax ID">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="text-xs text-gray-600">Address</label>
+                            <input type="text" class="w-full border border-gray-300 rounded-md px-2 py-1 text-sm focus:ring-1 focus:ring-blue-500" placeholder="Enter company address">
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            companyInfoSection.innerHTML += infoHTML;
+            console.log('🏢 Company info section added');
+        }
+
+        // Page reload handler
+        window.addEventListener('beforeunload', function () {
+            console.log('🔄 Page is about to reload...');
+        });
+
+        window.addEventListener('load', function () {
+            console.log('✅ Page fully loaded');
+            console.log('🔍 Current user:', currentUser ? currentUser.email : 'No user');
+        });
+    </script>
+</body>
+
+</html>
